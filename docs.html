@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>API · Premiação Doutor Hérnia</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#001F3F;--azul:#0066B3;--amar:#FBBF24;
+  --verde:#16A34A;--verm:#DC2626;--larj:#EA580C;--rosa:#DB2777;
+  --bg:#F8FAFC;--surf:#FFFFFF;--borda:#E2E8F0;
+  --txt:#1E293B;--txt2:#64748B;--code-bg:#0F172A;--code-fg:#E2E8F0;
+}
+html,body{background:var(--bg);font-family:'Inter',sans-serif;color:var(--txt);font-size:15px;line-height:1.55;}
+body{min-height:100vh;}
+
+/* HEADER */
+.hero{background:var(--navy);color:#fff;padding:36px 24px 28px;}
+.hero-wrap{max-width:960px;margin:0 auto;}
+.hero-eyebrow{color:var(--amar);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;}
+.hero h1{font-size:32px;font-weight:800;letter-spacing:-.5px;line-height:1.15;}
+.hero-sub{color:#93C5FD;font-size:14px;margin-top:6px;}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;}
+.chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);padding:5px 10px;border-radius:14px;font-size:11px;font-weight:600;color:#cbd5e1;font-family:'JetBrains Mono',monospace;}
+
+/* LAYOUT */
+.layout{max-width:960px;margin:0 auto;padding:24px;display:grid;grid-template-columns:200px 1fr;gap:32px;}
+@media (max-width:760px){.layout{grid-template-columns:1fr;padding:18px;gap:18px;}}
+
+.toc{position:sticky;top:18px;align-self:start;font-size:13px;}
+.toc h3{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--txt2);font-weight:700;margin-bottom:10px;}
+.toc a{display:block;padding:5px 8px;color:var(--txt2);text-decoration:none;border-radius:6px;font-weight:500;}
+.toc a:hover{color:var(--navy);background:#fff;}
+.toc-sec{margin-top:14px;}
+
+main section{margin-bottom:28px;}
+h2{font-size:20px;font-weight:800;letter-spacing:-.3px;margin-bottom:6px;}
+h2 .anchor{color:var(--txt2);font-weight:500;margin-left:6px;font-size:14px;text-decoration:none;opacity:0;transition:opacity .15s;}
+h2:hover .anchor{opacity:1;}
+h3{font-size:14px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.6px;margin:18px 0 8px;}
+p{color:var(--txt);margin-bottom:10px;}
+p.lead{color:var(--txt2);font-size:14px;}
+
+/* ENDPOINT CARDS */
+.ep{background:var(--surf);border:1px solid var(--borda);border-radius:12px;padding:18px;margin-bottom:14px;}
+.ep-hdr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+.verb{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:11px;letter-spacing:.5px;padding:4px 9px;border-radius:6px;color:#fff;}
+.verb.get{background:var(--verde);}
+.verb.put{background:var(--larj);}
+.verb.post{background:var(--azul);}
+.verb.del{background:var(--verm);}
+.ep-path{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600;color:var(--navy);word-break:break-all;}
+.ep-desc{color:var(--txt2);font-size:13px;flex-basis:100%;margin-top:2px;}
+
+/* TABLES */
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 4px;}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--borda);vertical-align:top;}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--txt2);font-weight:700;}
+td code{background:#F1F5F9;border:1px solid var(--borda);border-radius:4px;padding:1px 6px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--navy);}
+td.required{color:var(--verm);font-weight:600;font-size:11px;}
+td.optional{color:var(--txt2);font-size:11px;}
+
+/* CODE */
+pre{background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:14px 16px;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.6;overflow-x:auto;margin:8px 0;}
+pre .k{color:#FBBF24;}
+pre .s{color:#86EFAC;}
+pre .n{color:#93C5FD;}
+pre .c{color:#64748B;font-style:italic;}
+pre .b{color:#F472B6;}
+code.inline{background:#F1F5F9;border:1px solid var(--borda);border-radius:4px;padding:1px 6px;font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--navy);}
+
+/* CALLOUT */
+.note{background:#FEF3C7;border:1px solid #FCD34D;border-left:4px solid var(--amar);border-radius:8px;padding:10px 14px;font-size:13px;color:#78350F;margin:10px 0;}
+.note strong{color:#78350F;}
+.danger{background:#FEE2E2;border:1px solid #FCA5A5;border-left:4px solid var(--verm);border-radius:8px;padding:10px 14px;font-size:13px;color:#7F1D1D;margin:10px 0;}
+
+ul{margin:6px 0 10px 22px;}
+li{margin-bottom:4px;}
+
+footer{text-align:center;color:var(--txt2);font-size:12px;padding:24px;border-top:1px solid var(--borda);margin-top:30px;}
+footer a{color:var(--azul);text-decoration:none;}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-wrap">
+    <div class="hero-eyebrow">API · v1</div>
+    <h1>Premiação Doutor Hérnia</h1>
+    <p class="hero-sub">REST JSON · prefixo <code style="background:rgba(255,255,255,.08);padding:1px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;">/api</code></p>
+    <div class="hero-meta">
+      <span class="chip">Base: http://localhost:3000</span>
+      <span class="chip">Content-Type: application/json</span>
+      <span class="chip">Sem autenticação</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h3>Sumário</h3>
+  <a href="#overview">Visão geral</a>
+  <a href="#modelo">Modelo de dados</a>
+  <a href="#convencoes">Convenções</a>
+  <div class="toc-sec">
+    <h3>Endpoints</h3>
+    <a href="#health">GET /api/health</a>
+    <a href="#get-month">GET /months/:mes</a>
+    <a href="#get-unit">GET /units/:uid/months/:mes</a>
+    <a href="#put-unit">PUT /units/:uid/months/:mes</a>
+    <a href="#del-unit">DELETE /units/:uid/months/:mes</a>
+  </div>
+  <div class="toc-sec">
+    <h3>Erros</h3>
+    <a href="#erros">Códigos de erro</a>
+  </div>
+</nav>
+
+<main>
+
+<section id="overview">
+  <h2>Visão geral <a href="#overview" class="anchor">#</a></h2>
+  <p class="lead">A API armazena o snapshot mensal de cada unidade (faturamento, cancelamentos, total de consultas, vídeos do mês) junto com o estado por colaborador (Google, apresentação, roteiro, erros, consultas e tratamentos).</p>
+  <p>O cálculo de pontuação e premiação <strong>não</strong> é feito no servidor — fica todo no <code class="inline">front.html</code>. A API só persiste o estado bruto. Isso permite ajustar regras de pontuação sem migração de banco.</p>
+</section>
+
+<section id="modelo">
+  <h2>Modelo de dados <a href="#modelo" class="anchor">#</a></h2>
+  <p>Uma única tabela <code class="inline">unit_months</code>, chave composta <code class="inline">(unit_id, mes)</code>. O objeto <code class="inline">dc</code> (JSONB) mapeia <code class="inline">colaboradorId → atributos</code>.</p>
+  <h3>Payload de unidade/mês</h3>
+<pre><span class="b">{</span>
+  <span class="k">"fat"</span>: <span class="n">120000.00</span>,            <span class="c">// faturamento bruto (R$)</span>
+  <span class="k">"canc"</span>: <span class="n">8500.00</span>,             <span class="c">// cancelamentos (R$)</span>
+  <span class="k">"consUni"</span>: <span class="n">62</span>,                <span class="c">// total de consultas da unidade</span>
+  <span class="k">"unitV4"</span>: <span class="n">true</span>,                <span class="c">// 4+ vídeos de depoimento no mês</span>
+  <span class="k">"dc"</span>: <span class="b">{</span>
+    <span class="k">"paulo"</span>: <span class="b">{</span>
+      <span class="k">"google"</span>: <span class="n">18</span>,
+      <span class="k">"apres"</span>: <span class="n">true</span>,
+      <span class="k">"roteiro"</span>: <span class="n">true</span>,
+      <span class="k">"erros"</span>: <span class="n">1</span>,
+      <span class="k">"punicao"</span>: <span class="n">false</span>,
+      <span class="k">"consultas"</span>: <span class="n">40</span>,           <span class="c">// só fisioterapeutas</span>
+      <span class="k">"tratamentos"</span>: <span class="n">22</span>          <span class="c">// só fisioterapeutas</span>
+    <span class="b">}</span>,
+    <span class="k">"cleia"</span>: <span class="b">{</span> <span class="k">"google"</span>: <span class="n">22</span>, <span class="k">"roteiro"</span>: <span class="n">true</span>, <span class="k">"erros"</span>: <span class="n">0</span> <span class="b">}</span>
+  <span class="b">}</span>
+<span class="b">}</span></pre>
+
+  <h3>Atributos por colaborador</h3>
+  <table>
+    <thead><tr><th>Campo</th><th>Tipo</th><th>Aplica a</th><th>Observação</th></tr></thead>
+    <tbody>
+      <tr><td><code>google</code></td><td>int 0–60</td><td>Todos</td><td>Avaliações Google obtidas no mês.</td></tr>
+      <tr><td><code>apres</code></td><td>bool</td><td>Todos</td><td>Apresentação dentro do padrão (default <code>true</code>).</td></tr>
+      <tr><td><code>punicao</code></td><td>bool</td><td>Todos</td><td>Se <code>true</code>, zera prêmio do colaborador.</td></tr>
+      <tr><td><code>roteiro</code></td><td>bool</td><td>Todos</td><td>Seguiu roteiro de marketing.</td></tr>
+      <tr><td><code>erros</code></td><td>int 0–20</td><td>Todos</td><td>Erros em planilha/sistema (−3 pts cada).</td></tr>
+      <tr><td><code>consultas</code></td><td>int</td><td>Fisio</td><td>Consultas realizadas.</td></tr>
+      <tr><td><code>tratamentos</code></td><td>int</td><td>Fisio</td><td>Tratamentos fechados (conversão = trat/cons).</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="convencoes">
+  <h2>Convenções <a href="#convencoes" class="anchor">#</a></h2>
+  <h3>Parâmetros de path</h3>
+  <table>
+    <thead><tr><th>Param</th><th>Formato</th><th>Valores</th></tr></thead>
+    <tbody>
+      <tr><td><code>:mes</code></td><td><code>YYYY-MM</code></td><td>Mínimo <code>2026-04</code> (início do programa).</td></tr>
+      <tr><td><code>:uid</code></td><td>slug</td><td><code>parauapebas</code>, <code>balsas</code>, <code>acailandia</code>, <code>araguaina</code>, <code>maraba</code>, <code>imperatriz</code>, <code>canaa</code>, <code>porto</code></td></tr>
+    </tbody>
+  </table>
+  <h3>Respostas</h3>
+  <ul>
+    <li><strong>200</strong> — sucesso, corpo JSON.</li>
+    <li><strong>400</strong> — parâmetro inválido (<code>uid</code> desconhecido ou <code>mes</code> fora do formato/mínimo).</li>
+    <li><strong>500</strong> — erro interno (banco fora, schema corrompido, etc.).</li>
+  </ul>
+</section>
+
+<!-- HEALTH -->
+<section id="health">
+  <div class="ep">
+    <div class="ep-hdr">
+      <span class="verb get">GET</span>
+      <span class="ep-path">/api/health</span>
+      <div class="ep-desc">Checa se o servidor está vivo e consegue falar com o Postgres.</div>
+    </div>
+    <h3>Resposta · 200</h3>
+<pre><span class="b">{</span> <span class="k">"ok"</span>: <span class="n">true</span> <span class="b">}</span></pre>
+    <h3>Resposta · 500</h3>
+<pre><span class="b">{</span> <span class="k">"ok"</span>: <span class="n">false</span>, <span class="k">"error"</span>: <span class="s">"connect ECONNREFUSED ..."</span> <span class="b">}</span></pre>
+    <h3>Exemplo</h3>
+<pre><span class="c">$</span> curl http://localhost:3000/api/health</pre>
+  </div>
+</section>
+
+<!-- GET MONTH -->
+<section id="get-month">
+  <div class="ep">
+    <div class="ep-hdr">
+      <span class="verb get">GET</span>
+      <span class="ep-path">/api/months/:mes</span>
+      <div class="ep-desc">Retorna o snapshot de <strong>todas</strong> as unidades em um mês. Usado pela tela home do front.</div>
+    </div>
+
+    <h3>Parâmetros</h3>
+    <table>
+      <thead><tr><th>Nome</th><th></th><th>Tipo</th><th>Descrição</th></tr></thead>
+      <tbody>
+        <tr><td><code>mes</code></td><td class="required">obrigatório</td><td>path</td><td><code>YYYY-MM</code>, mínimo <code>2026-04</code>.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Resposta · 200</h3>
+    <p class="lead">Objeto onde a chave é o <code class="inline">unitId</code>. Unidades sem dados no mês são <strong>omitidas</strong>.</p>
+<pre><span class="b">{</span>
+  <span class="k">"araguaina"</span>: <span class="b">{</span>
+    <span class="k">"fat"</span>: <span class="n">120000</span>, <span class="k">"canc"</span>: <span class="n">8500</span>,
+    <span class="k">"consUni"</span>: <span class="n">62</span>, <span class="k">"unitV4"</span>: <span class="n">true</span>,
+    <span class="k">"dc"</span>: <span class="b">{</span> <span class="k">"paulo"</span>: <span class="b">{</span> <span class="k">"google"</span>: <span class="n">18</span>, <span class="k">"roteiro"</span>: <span class="n">true</span> <span class="b">}</span> <span class="b">}</span>
+  <span class="b">}</span>,
+  <span class="k">"balsas"</span>: <span class="b">{</span> <span class="k">"fat"</span>: <span class="n">85000</span>, <span class="k">"canc"</span>: <span class="n">0</span>, <span class="k">"consUni"</span>: <span class="n">40</span>, <span class="k">"unitV4"</span>: <span class="n">false</span>, <span class="k">"dc"</span>: <span class="b">{}</span> <span class="b">}</span>
+<span class="b">}</span></pre>
+
+    <h3>Exemplo</h3>
+<pre><span class="c">$</span> curl http://localhost:3000/api/months/2026-05</pre>
+  </div>
+</section>
+
+<!-- GET UNIT -->
+<section id="get-unit">
+  <div class="ep">
+    <div class="ep-hdr">
+      <span class="verb get">GET</span>
+      <span class="ep-path">/api/units/:uid/months/:mes</span>
+      <div class="ep-desc">Retorna o snapshot de uma única unidade. Se não existir, devolve o estado inicial vazio.</div>
+    </div>
+
+    <h3>Parâmetros</h3>
+    <table>
+      <thead><tr><th>Nome</th><th></th><th>Tipo</th><th>Descrição</th></tr></thead>
+      <tbody>
+        <tr><td><code>uid</code></td><td class="required">obrigatório</td><td>path</td><td>Slug da unidade.</td></tr>
+        <tr><td><code>mes</code></td><td class="required">obrigatório</td><td>path</td><td><code>YYYY-MM</code>, mínimo <code>2026-04</code>.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Resposta · 200 (sem dados ainda)</h3>
+<pre><span class="b">{</span> <span class="k">"fat"</span>: <span class="n">0</span>, <span class="k">"canc"</span>: <span class="n">0</span>, <span class="k">"consUni"</span>: <span class="n">0</span>, <span class="k">"unitV4"</span>: <span class="n">false</span>, <span class="k">"dc"</span>: <span class="b">{}</span> <span class="b">}</span></pre>
+
+    <h3>Resposta · 200 (com dados)</h3>
+<pre><span class="b">{</span>
+  <span class="k">"fat"</span>: <span class="n">120000</span>,
+  <span class="k">"canc"</span>: <span class="n">8500</span>,
+  <span class="k">"consUni"</span>: <span class="n">62</span>,
+  <span class="k">"unitV4"</span>: <span class="n">true</span>,
+  <span class="k">"dc"</span>: <span class="b">{</span>
+    <span class="k">"paulo"</span>: <span class="b">{</span> <span class="k">"google"</span>: <span class="n">18</span>, <span class="k">"roteiro"</span>: <span class="n">true</span>, <span class="k">"erros"</span>: <span class="n">1</span>, <span class="k">"consultas"</span>: <span class="n">40</span>, <span class="k">"tratamentos"</span>: <span class="n">22</span> <span class="b">}</span>
+  <span class="b">}</span>
+<span class="b">}</span></pre>
+
+    <h3>Exemplo</h3>
+<pre><span class="c">$</span> curl http://localhost:3000/api/units/araguaina/months/2026-05</pre>
+  </div>
+</section>
+
+<!-- PUT UNIT -->
+<section id="put-unit">
+  <div class="ep">
+    <div class="ep-hdr">
+      <span class="verb put">PUT</span>
+      <span class="ep-path">/api/units/:uid/months/:mes</span>
+      <div class="ep-desc"><strong>Upsert</strong> do snapshot da unidade no mês. Cria se não existir, sobrescreve se existir. Não há merge — o corpo enviado vira o registro completo.</div>
+    </div>
+
+    <h3>Parâmetros</h3>
+    <table>
+      <thead><tr><th>Nome</th><th></th><th>Tipo</th><th>Descrição</th></tr></thead>
+      <tbody>
+        <tr><td><code>uid</code></td><td class="required">obrigatório</td><td>path</td><td>Slug da unidade.</td></tr>
+        <tr><td><code>mes</code></td><td class="required">obrigatório</td><td>path</td><td><code>YYYY-MM</code>, mínimo <code>2026-04</code>.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Corpo (application/json)</h3>
+    <table>
+      <thead><tr><th>Campo</th><th></th><th>Tipo</th><th>Default</th><th>Regras</th></tr></thead>
+      <tbody>
+        <tr><td><code>fat</code></td><td class="optional">opcional</td><td>number</td><td><code>0</code></td><td>≥ 0; valores &lt; 0 são truncados para 0.</td></tr>
+        <tr><td><code>canc</code></td><td class="optional">opcional</td><td>number</td><td><code>0</code></td><td>≥ 0.</td></tr>
+        <tr><td><code>consUni</code></td><td class="optional">opcional</td><td>integer</td><td><code>0</code></td><td>≥ 0; truncado com <code>Math.floor</code>.</td></tr>
+        <tr><td><code>unitV4</code></td><td class="optional">opcional</td><td>boolean</td><td><code>false</code></td><td>Coerção via <code>!!</code>.</td></tr>
+        <tr><td><code>dc</code></td><td class="optional">opcional</td><td>object</td><td><code>{}</code></td><td>Objeto livre; arrays são rejeitados (viram <code>{}</code>).</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Corpo de exemplo</h3>
+<pre><span class="b">{</span>
+  <span class="k">"fat"</span>: <span class="n">120000</span>,
+  <span class="k">"canc"</span>: <span class="n">8500</span>,
+  <span class="k">"consUni"</span>: <span class="n">62</span>,
+  <span class="k">"unitV4"</span>: <span class="n">true</span>,
+  <span class="k">"dc"</span>: <span class="b">{</span>
+    <span class="k">"paulo"</span>: <span class="b">{</span> <span class="k">"google"</span>: <span class="n">18</span>, <span class="k">"roteiro"</span>: <span class="n">true</span>, <span class="k">"consultas"</span>: <span class="n">40</span>, <span class="k">"tratamentos"</span>: <span class="n">22</span> <span class="b">}</span>
+  <span class="b">}</span>
+<span class="b">}</span></pre>
+
+    <h3>Resposta · 200</h3>
+<pre><span class="b">{</span> <span class="k">"ok"</span>: <span class="n">true</span> <span class="b">}</span></pre>
+
+    <h3>Exemplo</h3>
+<pre><span class="c">$</span> curl -X PUT http://localhost:3000/api/units/araguaina/months/2026-05 \
+    -H <span class="s">"Content-Type: application/json"</span> \
+    -d <span class="s">'{"fat":120000,"canc":8500,"consUni":62,"unitV4":true,"dc":{"paulo":{"google":18}}}'</span></pre>
+
+    <div class="note"><strong>Atenção:</strong> a operação é <em>replace</em>, não merge. Para alterar um único colaborador, mande o objeto <code>dc</code> inteiro com os demais já preservados (o front carrega antes de salvar, então isso acontece naturalmente).</div>
+  </div>
+</section>
+
+<!-- DELETE UNIT -->
+<section id="del-unit">
+  <div class="ep">
+    <div class="ep-hdr">
+      <span class="verb del">DELETE</span>
+      <span class="ep-path">/api/units/:uid/months/:mes</span>
+      <div class="ep-desc">Apaga o registro daquela unidade naquele mês. Idempotente — apagar algo inexistente retorna 200.</div>
+    </div>
+
+    <h3>Resposta · 200</h3>
+<pre><span class="b">{</span> <span class="k">"ok"</span>: <span class="n">true</span> <span class="b">}</span></pre>
+
+    <h3>Exemplo</h3>
+<pre><span class="c">$</span> curl -X DELETE http://localhost:3000/api/units/araguaina/months/2026-05</pre>
+
+    <div class="danger"><strong>Cuidado:</strong> a API hoje é pública. Qualquer pessoa com acesso à URL pode apagar dados. Para produção, coloque atrás de um proxy com auth.</div>
+  </div>
+</section>
+
+<!-- ERROS -->
+<section id="erros">
+  <h2>Códigos de erro <a href="#erros" class="anchor">#</a></h2>
+  <table>
+    <thead><tr><th>HTTP</th><th>Body</th><th>Quando acontece</th></tr></thead>
+    <tbody>
+      <tr><td><code>400</code></td><td><code>{ "error": "unidade inválida" }</code></td><td><code>:uid</code> não está na lista de unidades válidas.</td></tr>
+      <tr><td><code>400</code></td><td><code>{ "error": "mes inválido" }</code></td><td><code>:mes</code> fora do formato <code>YYYY-MM</code> ou menor que <code>2026-04</code>.</td></tr>
+      <tr><td><code>500</code></td><td><code>{ "error": "erro interno", "detail": "..." }</code></td><td>Falha de banco ou exceção não tratada.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+</div>
+
+<footer>
+  Premiação Doutor Hérnia · <a href="/">voltar ao app</a> · <a href="/api/health">health</a>
+</footer>
+
+</body>
+</html>
