@@ -39,6 +39,8 @@ services:
       NODE_ENV: "production"
       PORT: "8080"
       TZ: "America/Sao_Paulo"
+      # Devolvido pelo /api/health — é como se confirma qual commit está no ar.
+      GIT_SHA: "${IMAGE_TAG:-dev}"
 
     # O Swarm usa isto para decidir se o container novo "pegou". O /api/health
     # do server.js dá um SELECT 1 no banco, então healthy aqui significa app no ar

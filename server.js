@@ -31,10 +31,13 @@ function rowToUnit(r) {
   };
 }
 
+// Além de ser o healthcheck do Swarm (é ele que decide se o container novo
+// assume o lugar do antigo), devolve o commit da imagem — é assim que se
+// confirma qual versão está de fato no ar depois de um deploy.
 app.get('/api/health', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({ ok: true });
+    res.json({ ok: true, commit: process.env.GIT_SHA || 'dev' });
   } catch (e) {
     res.status(500).json({ ok: false, error: e.message });
   }
