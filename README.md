@@ -21,6 +21,10 @@ Frontend mobile-first (HTML/JS puro) + backend Node.js/Express + PostgreSQL.
 ├── db.js               # Pool pg + initSchema()
 ├── sql/
 │   └── schema.sql      # Aplicado automaticamente no startup
+├── Dockerfile          # Imagem de produção (Node 22 alpine)
+├── docker-compose.yml  # Stack Swarm da VPS (Traefik + rolling update)
+├── .github/workflows/
+│   └── deploy.yml      # CI/CD: build -> GHCR -> deploy na VPS
 ├── package.json
 ├── .env.example
 └── .gitignore
@@ -93,30 +97,58 @@ Resumo (detalhe completo em `/docs.html`):
 | PUT    | `/api/units/:uid/months/:mes`     | Upsert dos dados da unidade no mês.        |
 | DELETE | `/api/units/:uid/months/:mes`     | Apaga o registro do mês para a unidade.    |
 
-## Deploy
+## Deploy (produção)
 
-### Railway (mais simples)
+Roda em container na VPS da Doutor Digital, em **Docker Swarm atrás do Traefik**.
+O deploy é contínuo: **todo push na `main`** que toque no app dispara o pipeline.
 
-1. `git init && git add . && git commit -m "init"`
-2. Push para um repositório do GitHub.
-3. railway.app → **New Project** → **Deploy from GitHub repo**.
-4. **Add → Database → PostgreSQL** (a variável `DATABASE_URL` é injetada
-   automaticamente no serviço).
-5. Em **Variables**, adicione `PGSSL=true`.
-6. **Settings → Networking → Generate Domain**.
+- **URL:** <https://premiacao-vps.doutordigitalconsultoria.com>
+- **Banco:** database `premiacao` no Postgres 18 da VPS (serviço `kommodb_db`,
+  alcançado pelo DNS interno da overlay `portainer-next` — não sai da máquina).
 
-### VPS com PM2
+### Como o deploy acontece sem sair do ar
 
-```bash
-git clone <repo> && cd premiacao-doutor-digital
-npm install --omit=dev
-# criar .env com DATABASE_URL e PGSSL=true
-npm install -g pm2
-pm2 start server.js --name premiacao
-pm2 save && pm2 startup
+`.github/workflows/deploy.yml` tem dois jobs:
+
+1. **build** (runner do GitHub) — builda a imagem e publica no GHCR com duas
+   tags: o SHA do commit (imutável, é a que vai pro Swarm) e `latest`.
+2. **deploy** (self-hosted runner na própria VPS) — roda `docker stack deploy`
+   local, sem expor SSH no CI, e espera a convergência do rolling update.
+
+O que garante o "sem derrubar o antigo" é o `update_config` do
+`docker-compose.yml`:
+
+```yaml
+order: start-first        # sobe o container novo em paralelo ao antigo
+failure_action: rollback  # se o novo não ficar healthy, volta pro antigo
 ```
 
-Sirva por trás de nginx + certbot para HTTPS.
+O Swarm só tira o container antigo de rotação depois que o novo passa no
+healthcheck (`GET /api/health`, que dá um `SELECT 1` no banco). Se o novo nunca
+ficar saudável, o antigo continua servindo e o job do CI falha — nunca fica no ar
+uma versão quebrada.
+
+### Rollback manual
+
+```bash
+ssh root@<vps>
+docker service rollback premiacao_web          # volta pra versão anterior
+# ou fixar um commit específico:
+docker service update --image ghcr.io/doutor-digital/premiacao-doutor-digital:<sha> premiacao_web
+```
+
+### Configuração na VPS
+
+Os segredos ficam só em `/opt/doutordigital/premiacao/.env` (modo 600, fora do
+Git). O `docker-compose.yml` versionado é a fonte da verdade da stack — o
+workflow copia o do repo por cima do que está na VPS a cada deploy.
+
+### Diagnóstico
+
+```bash
+docker service ps premiacao_web --no-trunc    # histórico de tasks e falhas
+docker service logs -f premiacao_web          # logs da aplicação
+```
 
 ## Segurança
 

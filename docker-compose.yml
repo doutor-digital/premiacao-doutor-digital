@@ -1,0 +1,94 @@
+# Stack Swarm da Premiação Doutor Hérnia na VPS.
+#
+# A VPS roda Docker Swarm, não `docker compose` puro — este arquivo é aplicado
+# pelo workflow (.github/workflows/deploy.yml) com:
+#
+#   set -a && . .env && set +a
+#   docker stack deploy -c docker-compose.yml --with-registry-auth --prune premiacao
+#
+# Por que Swarm e não `docker compose up -d`: o compose derruba o container
+# antigo ANTES de subir o novo (janela de 502). O Swarm, com `order: start-first`
+# + healthcheck, sobe o container novo, espera ele responder em /api/health e só
+# então mata o antigo. É isso que entrega deploy sem sair do ar — e, se o novo
+# não ficar saudável, o `failure_action: rollback` devolve o antigo.
+#
+# Depende de infra que já existe na VPS: Traefik (TLS/Let's Encrypt) e o Postgres
+# da stack `kommodb`, ambos na rede overlay externa `portainer-next`.
+#
+# ATENÇÃO — o registro A de ${APP_DOMAIN} precisa apontar para a VPS ANTES do
+# primeiro deploy. Se o Traefik pedir certificado de um domínio que não resolve,
+# o Let's Encrypt contabiliza a falha e o rate limit trava novas tentativas.
+
+version: "3.8"
+
+networks:
+  portainer-next:
+    external: true
+
+services:
+  web:
+    image: ghcr.io/${GHCR_OWNER}/premiacao-doutor-digital:${IMAGE_TAG:-latest}
+    networks: [portainer-next]
+
+    # DATABASE_URL e PGSSL vêm do .env que fica em /opt/doutordigital/premiacao.
+    env_file:
+      - .env
+
+    # Fixos de infra (sobrepõem o que vier do .env).
+    environment:
+      NODE_ENV: "production"
+      PORT: "8080"
+      TZ: "America/Sao_Paulo"
+
+    # O Swarm usa isto para decidir se o container novo "pegou". O /api/health
+    # do server.js dá um SELECT 1 no banco, então healthy aqui significa app no ar
+    # E banco respondendo.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s      # margem para o initSchema() rodar no boot
+
+    # Janela para as requisições em voo terminarem antes do SIGKILL.
+    stop_grace_period: 30s
+
+    deploy:
+      replicas: 1
+
+      update_config:
+        order: start-first     # sobe o novo, valida no healthcheck, só então mata o antigo
+        failure_action: rollback
+        delay: 10s
+        monitor: 60s
+
+      rollback_config:
+        order: start-first
+        failure_action: pause
+
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+        max_attempts: 3
+
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 128M
+
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=portainer-next
+        - traefik.http.routers.premiacao.rule=Host(`${APP_DOMAIN}`)
+        - traefik.http.routers.premiacao.entrypoints=websecure
+        - traefik.http.routers.premiacao.tls.certresolver=letsencryptresolver
+        - traefik.http.routers.premiacao.service=premiacao
+        - traefik.http.services.premiacao.loadbalancer.server.port=8080
+
+    # Sem isto o json-file cresce até encher o disco da VPS.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

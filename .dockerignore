@@ -1,0 +1,19 @@
+node_modules
+npm-debug.log
+*.log
+
+# O .env é do ambiente local. Em produção as variáveis vêm do .env que fica em
+# /opt/doutordigital/premiacao na VPS, injetado pelo Swarm — nunca da imagem.
+.env
+.env.*
+!.env.example
+
+.git
+.gitignore
+.github
+.claude
+Dockerfile
+.dockerignore
+docker-compose.yml
+README.md
+.DS_Store

@@ -1,0 +1,145 @@
+name: deploy-premiacao
+
+# Pipeline de produção: build da imagem no runner do GitHub → GHCR → deploy no
+# self-hosted runner da VPS (docker stack deploy, rolling sem downtime).
+#
+# Todo commit na main que toque no app gera uma imagem nova, taggeada pelo SHA,
+# e o Swarm sobe o container novo em paralelo ao antigo — o antigo só morre
+# depois que o novo passa no healthcheck.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server.js"
+      - "db.js"
+      - "front.html"
+      - "docs.html"
+      - "sql/**"
+      - "package.json"
+      - "package-lock.json"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "docker-compose.yml"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+# Deploys em fila: dois `docker stack deploy` simultâneos na mesma stack brigam
+# pelo mesmo serviço.
+concurrency:
+  group: deploy-premiacao
+  cancel-in-progress: false
+
+env:
+  IMAGE_NAME: premiacao-doutor-digital
+  STACK_NAME: premiacao
+  REMOTE_DIR: /opt/doutordigital/premiacao
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # ghcr.io só aceita namespace em minúsculas; o owner aqui tem maiúsculas.
+      - name: Owner em minúsculas
+        id: owner
+        run: echo "lc=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          # A tag pelo SHA é a que o Swarm usa: imutável, e é o que permite
+          # apontar exatamente qual commit está no ar (e voltar para o anterior).
+          tags: |
+            ghcr.io/${{ steps.owner.outputs.lc }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+            ghcr.io/${{ steps.owner.outputs.lc }}/${{ env.IMAGE_NAME }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build
+    # Self-hosted runner na VPS (registrado NESTE repo com estes labels). O deploy
+    # é local — docker stack deploy direto no daemon do host, sem expor SSH no CI.
+    runs-on: [self-hosted, linux, vps]
+    permissions:
+      contents: read
+      packages: read       # p/ o GITHUB_TOKEN puxar a imagem do GHCR
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rolling update sem downtime
+        env:
+          IMAGE_TAG: ${{ needs.build.outputs.tag }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
+        run: |
+          set -eu
+
+          # O compose versionado é a fonte da verdade — o da VPS é sobrescrito.
+          cp docker-compose.yml ${{ env.REMOTE_DIR }}/docker-compose.yml
+          cd ${{ env.REMOTE_DIR }}
+
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+
+          # O .env traz GHCR_OWNER/APP_DOMAIN (e os segredos do app). Ele também
+          # pode conter um IMAGE_TAG antigo, então o do CI é reaplicado depois.
+          CI_TAG="$IMAGE_TAG"
+          set -a
+          . ./.env
+          set +a
+          IMAGE_TAG="$CI_TAG"
+          export IMAGE_TAG
+
+          echo "deploying $IMAGE_TAG"
+          docker stack deploy -c docker-compose.yml --with-registry-auth --prune ${{ env.STACK_NAME }}
+
+          # Espera a convergência: o step só passa quando o Swarm terminar o
+          # rolling update. Se ele reverter, o job falha em vez de mentir sucesso.
+          SVC=${{ env.STACK_NAME }}_web
+          n=0
+          while [ "$n" -lt 60 ]; do
+            STATE=$(docker service inspect "$SVC" --format '{{if .UpdateStatus}}{{.UpdateStatus.State}}{{else}}completed{{end}}')
+            echo "state: $STATE"
+            if [ "$STATE" = "completed" ]; then
+              echo "rollout OK"
+              exit 0
+            fi
+            case "$STATE" in
+              rollback_*|paused)
+                echo "rollout FAILED ($STATE) - swarm reverteu"
+                docker service ps "$SVC" --no-trunc | head -20
+                exit 1
+                ;;
+            esac
+            n=$((n + 1))
+            sleep 5
+          done
+          echo "timeout esperando convergencia"
+          docker service ps "$SVC" --no-trunc | head -20
+          exit 1
+
+      - name: Smoke test publico
+        run: |
+          # Janela generosa: no PRIMEIRO deploy de um domínio novo o Let's Encrypt
+          # ainda está emitindo o cert (retorna 000 até sair). ~24x8s = ~3min cobre isso.
+          for i in $(seq 1 24); do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+              "https://${{ vars.APP_DOMAIN }}/api/health" --max-time 10 || echo 000)
+            [ "$CODE" = "200" ] && { echo "health respondeu 200 (tentativa $i)"; exit 0; }
+            echo "tentativa $i: HTTP $CODE (aguardando app/TLS)"; sleep 8
+          done
+          echo "health nao respondeu 200"; exit 1
